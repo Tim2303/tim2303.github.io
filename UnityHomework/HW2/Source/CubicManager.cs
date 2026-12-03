@@ -37,15 +37,15 @@ public class CubicManager : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        // foreach (var entity in _entities)
-        // {
-        //     var pos = entity.Item1.transform.position;
-        //     entity.Item1.transform.rotation = Quaternion.AngleAxis(entity.Item2 + _speed * Time.time, Vector3.up);
-        //     
-        //     entity.Item1.transform.position = new Vector3(
-        //         pos.x,
-        //         (float)Math.Sin(pos.x * 1.2 + pos.z * 3 + Time.timeAsDouble / 1.3f),
-        //         pos.z);
-        // }
+        foreach (var entity in _entities)
+        {
+            var pos = entity.Item1.transform.position;
+            entity.Item1.transform.rotation = Quaternion.AngleAxis(entity.Item2 + _speed * Time.time, Vector3.up);
+
+            entity.Item1.transform.position = new Vector3(
+                pos.x,
+                (float)Math.Sin(pos.x * 1.2 + pos.z * 3 + Time.timeAsDouble / 1.3f),
+                pos.z);
+        }
     }
 }
