@@ -40,9 +40,9 @@
         var div = document.createElement('div');
         div.innerHTML = msg;
         warningBanner.appendChild(div);
-        if (type == 'error') div.style = 'background: red; padding: 10px;';
+        if (type === 'error') div.style = 'background: red; padding: 10px;';
         else {
-          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
+          if (type === 'warning') div.style = 'background: yellow; padding: 10px;';
           setTimeout(function() {
             warningBanner.removeChild(div);
             updateBannerVisibility();
@@ -52,12 +52,12 @@
       }
 
       var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/3e85b8113686604cb9751e0a68768702.loader.js";
+      var loaderUrl = buildUrl + "/d6ed75dca964faed37959c8e9088f08e.loader.js";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/09c72fe108a286532473ed779ed60d29.data.unityweb",
+        dataUrl: buildUrl + "/f6681ff8ab4bba7e61459d8587e83537.data.unityweb",
         frameworkUrl: buildUrl + "/19a3464ebfe3adeb9d65800b37586a9b.framework.js.unityweb",
-        codeUrl: buildUrl + "/711c8db57ba62fb2d4d1d6a3897bb874.wasm.unityweb",
+        codeUrl: buildUrl + "/26b8f6e45c328fd4ec249563bbd70b81.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "DefaultCompany",
         productName: "Practice_01_3d",

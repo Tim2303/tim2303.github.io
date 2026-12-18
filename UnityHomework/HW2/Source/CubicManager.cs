@@ -1,51 +1,93 @@
-using System.Collections.Generic;
+using System;
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
+using UnityEngine.Jobs;
 using Random = UnityEngine.Random;
 
+// Cubic call = 0.8-0.9 ms/frame
 // Manager cycle = 0.07 ms/frame
-// Cubic call = ms/frame
+// Job system = < 0.01 ms/frame
 
 public class CubicManager : MonoBehaviour
 {
-    public int count = 50;
-
-    public float gap = 2f;
-    
-    private float _speed = 50f;
+    private const int Count = 50;
+    private const float Speed = 130f;
+    private const float Gap = 2f;
     
     public GameObject prefab;
+    private TransformAccessArray _transformAccessArray;
+    private NativeArray<int> _instanceIds;
+    private JobHandle _jobHandle;
+    
+    [BurstCompile]
+    private struct CubicJob : IJobParallelForTransform
+    {
+        [ReadOnly] public NativeArray<int> InstanceIds;
+        public double ElapsedTime;
 
-    private List<(GameObject, int)> _entities = new();
+        public void Execute(int index, TransformAccess transform)
+        {
+            var pos = transform.position;
+            var angle = InstanceIds[index] * 10 + Speed * (float)ElapsedTime;
+            
+            transform.rotation = Quaternion.AngleAxis(angle, Vector3.up);
+            
+            var y = (float)Math.Abs(Math.Sin(pos.x * 1.2 + pos.z * 3 + ElapsedTime / 0.4f));
+            transform.position = new Vector3(pos.x, y, pos.z);
+        }
+    }
     
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        for (int i = -count / 2; i <= count / 2; i++)
+        int totalCount = (Count + 1) * (Count + 1);
+        var transforms = new Transform[totalCount];
+        _instanceIds = new NativeArray<int>(totalCount, Allocator.Persistent);
+
+        int index = 0;
+        for (int i = -Count / 2; i <= Count / 2; i++)
         {
-            for (int j = -count / 2; j <= count / 2; j++)
+            for (int j = -Count / 2; j <= Count / 2; j++)
             {
-                var p = Vector3.forward * gap * i + Vector3.right * gap * j;
+                var p = Vector3.forward * Gap * i + Vector3.right * Gap * j;
                 var instance = Instantiate(prefab);
-                instance.transform.position = p + new Vector3(Random.Range(-0.3f, 0.3f), 0, Random.Range(-0.3f, 0.3f));
+                instance.transform.position = p + new Vector3(
+                    Random.Range(-0.3f, 0.3f), 0, Random.Range(-0.3f, 0.3f));
                 instance.transform.localScale = new Vector3(0.4f, 0.4f, 0.4f);
-                
-                _entities.Add((instance, instance.GetInstanceID()));
+
+                transforms[index] = instance.transform;
+                _instanceIds[index] = instance.GetInstanceID();
+                index++;
             }
         }
+        
+        _transformAccessArray = new TransformAccessArray(transforms);
     }
 
-    // Update is called once per frame
     void Update()
     {
-        foreach (var entity in _entities)
+        var job = new CubicJob
         {
-            var pos = entity.Item1.transform.position;
-            entity.Item1.transform.rotation = Quaternion.AngleAxis(entity.Item2 + _speed * Time.time, Vector3.up);
+            InstanceIds = _instanceIds,
+            ElapsedTime = Time.timeAsDouble
+        };
+        
+        _jobHandle = job.Schedule(_transformAccessArray);
+    }
 
-            entity.Item1.transform.position = new Vector3(
-                pos.x,
-                (float)Math.Sin(pos.x * 1.2 + pos.z * 3 + Time.timeAsDouble / 1.3f),
-                pos.z);
-        }
+    void LateUpdate()
+    {
+        _jobHandle.Complete();
+    }
+
+    void OnDestroy()
+    {
+        _jobHandle.Complete();
+        if (_transformAccessArray.isCreated)
+            _transformAccessArray.Dispose();
+        if (_instanceIds.IsCreated)
+            _instanceIds.Dispose();
     }
 }
